@@ -1,11 +1,6 @@
-const main = {threadId: 'main'};
+import changes from './changes.js';
 
-function equal(a, b) {
-  if (a === b) return true;
-  if (!a || !b || typeof a !== 'object' || typeof b !== 'object' ||
-      Array.isArray(a) !== Array.isArray(b) || Object.keys(a).length !== Object.keys(b).length) return false;
-  return Object.keys(a).every(key => Object.hasOwn(b, key) && equal(a[key], b[key]));
-}
+const main = {threadId: 'main'};
 
 // The host commits all roots in one transaction. A lost response is not permission to retry.
 export default async function save(state, fields, runId, values, signal) {
@@ -17,7 +12,7 @@ export default async function save(state, fields, runId, values, signal) {
   } catch {
     signal.throwIfAborted();
     const latest = await state.latestRunSnapshot(main).catch(() => null);
-    if (latest?.runId === runId && equal(values, latest.values)) return;
+    if (latest?.runId === runId && changes.equal(values, latest.values)) return;
     throw Error('UNCONFIRMED');
   }
   if (results.length !== updates.length || !results.every(row => row.success)) throw Error('WRITE_FAILED');

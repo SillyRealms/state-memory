@@ -14,14 +14,16 @@ async function initializeOpening({world, runs, state}, signal) {
   await save(state, fields, opening.id, resolveValues(null, world), signal);
 }
 
-export default function startSession({sessionId, world, runs, state, events, agent, notify}) {
+const executionErrors = new Set(['CLAIM_FAILED', 'MODEL_FAILED', 'TRUNCATED', 'INVALID_OUTPUT', 'WRITE_FAILED', 'UNCONFIRMED']);
+
+export default function startSession({sessionId, world, runs, state, events, agent, notify, onTask}) {
   const services = {world, runs, state, agent};
   const opening = new AbortController();
   let closed = false;
   let active;
   function cancel() {
-    active?.abort();
-    active = undefined;
+    if (active) active.abort();
+    else onTask?.(null);
   }
 
   async function run(automatic, correction, commandSignal) {
@@ -32,14 +34,43 @@ export default function startSession({sessionId, world, runs, state, events, age
     }
     const task = active = new AbortController();
     const signal = commandSignal ? AbortSignal.any([task.signal, commandSignal]) : task.signal;
+    const trigger = automatic ? 'auto' : 'manual';
+    let runId = automatic?.runId ?? null;
+    let started = false;
+    function loading() {
+      started = true;
+      onTask?.({status: 'loading', trigger, runId});
+    }
+    function reset() {
+      if (active !== task) return;
+      active = undefined;
+      onTask?.(null);
+    }
+    signal.addEventListener('abort', reset, {once: true});
+    let notice;
     try {
-      const notice = await settle(services, {automatic, correction, signal});
-      if (notice && !signal.aborted) notify(notice);
+      if (!automatic) loading();
+      notice = await settle(services, {
+        automatic, correction, signal,
+        onTarget(id) { runId = id; },
+        onClaimed: loading
+      });
     } catch (error) {
-      if (!signal.aborted) notify({code: error?.message || 'READ_FAILED'});
+      notice = {code: executionErrors.has(error?.message) ? error.message : 'READ_FAILED'};
     } finally {
+      signal.removeEventListener('abort', reset);
       if (active === task) active = undefined;
     }
+    if (signal.aborted) return;
+    if (!notice) {
+      // Ignore duplicates. Only reset a task that actually entered loading.
+      if (started) onTask?.(null);
+      return;
+    }
+    const status = notice.code === 'PARTIAL' ? 'partial' :
+      notice.code === 'UPDATED' || notice.code === 'UNCHANGED' ? 'success' : 'error';
+    onTask?.({status, trigger, runId, ...notice});
+    notify(notice);
   }
 
   const off = events.subscribe(['agent.finished', 'run.created', 'run.deleted'], ({provider, event, data}) => {

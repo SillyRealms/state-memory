@@ -23,7 +23,7 @@ async function claim(runs, runId, signal) {
   }
 }
 
-export default async function settle({world, runs, state, agent}, {automatic, correction = '', signal}) {
+export default async function settle({world, runs, state, agent}, {automatic, correction = '', signal, onTarget, onClaimed}) {
   const fields = world?.state?.run;
   if (!fields?.length) return automatic ? null : {code: 'NO_FIELDS'};
 
@@ -35,6 +35,7 @@ export default async function settle({world, runs, state, agent}, {automatic, co
 
   const run = await tail();
   if (automatic && (!run || automatic.runId !== run.id || automatic.agentId !== run.agentId)) return null;
+  onTarget(run?.id ?? null);
   if (!ready(run)) return automatic ? null : {code: 'NO_TURN'};
   const runId = run.id;
   const previous = await state.previousRunSnapshot({...main, runId});
@@ -43,6 +44,7 @@ export default async function settle({world, runs, state, agent}, {automatic, co
   const input = buildInstruction(fields, values, correction);
   if (automatic && !await claim(runs, runId, signal)) return null;
   signal.throwIfAborted();
+  if (automatic) onClaimed();
 
   let result;
   try {

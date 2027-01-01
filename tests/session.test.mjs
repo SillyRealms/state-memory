@@ -214,3 +214,84 @@ test('a failed read never substitutes initial values or triggers a model call',a
   assert.equal(requests.length,0);
   session.close();
 });
+
+test('only the window holding the automatic claim starts loading, then publishes the saved result before notifying',async()=>{
+  const {start,sdk,emit,writes,requests}=setup();
+  const claim=Promise.withResolvers(),save=Promise.withResolvers(),events=[];
+  const {setData}=sdk.runs,{update}=sdk.state;
+  sdk.runs.setData=async input=>{await claim.promise;return setData(input);};
+  sdk.state.update=async (...args)=>{await save.promise;return update(...args);};
+  sdk.onTask=task=>events.push(task);
+  sdk.notify=notice=>events.push({notify:notice});
+  const owner=start(),other=start();
+  emit({runId:'gone'});await flush();
+  emit();emit();await flush();
+  assert.deepEqual(events,[]);
+  claim.resolve();
+  await flush();
+  const loading={status:'loading',trigger:'auto',runId:'r10'};
+  assert.deepEqual(events,[loading]);
+  assert.equal(requests.length,1);
+  assert.equal(writes.length,0);
+  save.resolve();
+  await flush();
+  emit();await flush();
+  assert.equal(writes.length,1);
+  assert.deepEqual(events,[loading,{status:'success',trigger:'auto',runId:'r10',code:'UPDATED'},{notify:{code:'UPDATED'}}]);
+  owner.close();other.close();
+});
+
+test('manual loading is immediate, busy calls do not take over and each result identifies the actual target',async()=>{
+  const {start,sdk,manual,notices}=setup();
+  const tasks=[];
+  sdk.onTask=task=>tasks.push(task);
+  sdk.agent.execute=async()=>({text:'[{"op":"set","path":"gold","value":50},{}]',finishReason:'stop'});
+  const session=start();
+  const first=manual(session);
+  const loading={status:'loading',trigger:'manual',runId:null};
+  assert.deepEqual(tasks,[loading]);
+  await manual(session);
+  await first;
+  assert.deepEqual(notices,[{code:'BUSY'},{code:'PARTIAL',skipped:1}]);
+  assert.deepEqual(tasks,[loading,{status:'partial',trigger:'manual',runId:'r10',code:'PARTIAL',skipped:1}]);
+  sdk.agent.execute=async()=>({text:'[]',finishReason:'stop'});
+  await manual(session);
+  assert.deepEqual(tasks.slice(-2),[loading,{status:'success',trigger:'manual',runId:'r10',code:'UNCHANGED'}]);
+  sdk.state.previousRunSnapshot=async()=>{throw Error('sensitive provider details');};
+  await manual(session);
+  assert.deepEqual(tasks.slice(-2),[loading,{status:'error',trigger:'manual',runId:'r10',code:'READ_FAILED'}]);
+  assert.deepEqual(notices.at(-1),{code:'READ_FAILED'});
+  session.close();
+  assert.equal(tasks.at(-1),null);
+});
+
+test('cancellation immediately clears loading and late completion cannot reset another task',async()=>{
+  const {start,sdk,manual,emit,writes,notices}=setup();
+  const tasks=[],pending=Promise.withResolvers(),controller=new AbortController();
+  sdk.onTask=task=>tasks.push(task);
+  sdk.agent.execute=()=>pending.promise;
+  const session=start();
+  const first=manual(session,'',controller.signal);
+  await flush();
+  controller.abort();
+  assert.deepEqual(tasks.map(t=>t?.status??null),['loading',null]);
+  sdk.agent.execute=async()=>({text:good,finishReason:'stop'});
+  await manual(session);
+  pending.resolve({text:good,finishReason:'stop'});
+  await first;
+  assert.deepEqual(tasks.map(t=>t?.status??null),['loading',null,'loading','success']);
+  for(const name of ['run.deleted','run.created']){
+    sdk.agent.execute=async()=>{emit({},name);return {text:good,finishReason:'stop'};};
+    await manual(session);
+    assert.deepEqual(tasks.slice(-2).map(t=>t?.status??null),['loading',null]);
+  }
+  sdk.agent.execute=async()=>{
+    sdk.runs.query=async()=>({items:[{...tail,id:'replacement'}]});
+    return {text:good,finishReason:'stop'};
+  };
+  await manual(session);
+  assert.deepEqual(tasks.slice(-2).map(t=>t?.status??null),['loading',null]);
+  assert.equal(writes.length,1);
+  assert.deepEqual(notices,[{code:'UPDATED'}]);
+  session.close();
+});

@@ -2,10 +2,10 @@
   "specVersion": "0.4",
   "license": "Apache-2.0",
   "id": "sillyrealms/state-memory",
-  "version": "0.0.1",
+  "version": "0.0.2",
   "minHostVersion": "0.1.0",
   "name": "状态与记忆",
-  "description": "主线叙事结束后自动更新世界卡轮次状态。使用 /update-world-state 重新结算最新一轮，可附加修正指令。更新会额外调用模型。",
+  "description": "自动更新世界卡轮次状态，在叙事附属区查看本轮变化和全部变量。使用 /update-world-state 重新结算最新一轮，可附加修正指令。更新会额外调用模型。",
   "locales": {"en": "locales/en.json", "ja": "locales/ja.json"},
   "runtime": {
     "entry": "quickjs",
@@ -13,7 +13,16 @@
     "dynamicContext": true
   },
   "ui": {
-    "components": [{"id": "Commands", "path": "components/Commands.tsx"}],
-    "slots": [{"id": "commands", "slot": "floating", "name": "世界状态更新", "component": "Commands"}]
+    "components": [
+      {"id": "Commands", "path": "components/Commands.tsx"},
+      {"id": "WorldState", "path": "components/WorldState.tsx"}
+    ],
+    "slots": [
+      {"id": "commands", "slot": "floating", "name": "世界状态更新", "component": "Commands"},
+      {
+        "id": "world-state", "slot": "story.after", "component": "WorldState",
+        "name": {"default": "世界状态", "translations": {"en": "World state", "ja": "ワールド状態"}}
+      }
+    ]
   }
 }

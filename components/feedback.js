@@ -1,4 +1,23 @@
 const messages = {
+  TITLE: ['世界状态', 'World state', 'ワールド状態'],
+  AUTO: ['正在更新世界状态…', 'Updating world state…', 'ワールド状態を更新中…'],
+  MANUAL: ['正在重新计算世界状态…', 'Recalculating world state…', 'ワールド状態を再計算中…'],
+  READING: ['正在读取世界状态…', 'Loading world state…', 'ワールド状態を読み込み中…'],
+  SAVED: ['已保存的状态', 'Saved state', '保存済みの状態'],
+  EARLIER: ['本轮尚未保存，显示上一份状态', 'Showing the previous state until this turn is saved', 'このターンは未保存です。前の状態を表示しています'],
+  EMPTY: ['暂无已保存的世界状态', 'No world state saved yet', '保存済みのワールド状態はありません'],
+  DONE: ['已更新', 'Updated', '更新済み'],
+  SAME: ['本轮状态无变化', 'No changes this turn', 'このターンの変更なし'],
+  COUNT: ['{n} 项变化', 'Changes: {n}', '変更 {n} 件'],
+  SKIPPED: ['跳过 {n} 项操作', 'Skipped: {n}', 'スキップ {n} 件'],
+  ALL: ['全部 {n} 项', 'View all ({n})', '全 {n} 項目'],
+  LESS: ['收起', 'Collapse', '閉じる'],
+  ARRAY: ['{n} 项', 'Items: {n}', '要素 {n} 件'],
+  OBJECT: ['{n} 个属性', 'Keys: {n}', 'キー {n} 件'],
+  CHANGED: ['已变化', 'Changed', '変更あり'],
+  BEFORE: ['更新前', 'Before', '更新前'],
+  AFTER: ['当前值', 'Current', '現在値'],
+  PREVIOUS: ['显示最近保存的状态', 'Showing the last saved state', '最後に保存した状態を表示中'],
   OPENING_FAILED: ['无法确认开局状态，请检查世界卡和存档', 'Could not verify opening state. Check the world and save.', '開始時の状態を確認できませんでした。ワールドとセーブデータをご確認ください。'],
   UPDATED: ['世界状态已更新', 'World state updated.', 'ワールドの状態を更新しました。'],
   UNCHANGED: ['已按上一份快照保存本轮状态', 'Saved this turn with the previous values.', '前回の値でこのターンを保存しました。'],
@@ -15,8 +34,9 @@ const messages = {
   READ_FAILED: ['无法读取本轮叙事或世界状态', 'Could not read the turn or world state.', 'ターンまたはワールドの状態を読み取れませんでした。']
 };
 
-export default function feedback({code, skipped}, locale) {
+/** @param {{code: string, count?: number, skipped?: number}} message */
+export default function feedback({code, skipped, count}, locale) {
   const index = locale === 'en' ? 1 : locale === 'ja' ? 2 : 0;
   const row = Object.hasOwn(messages, code) ? messages[code] : messages.READ_FAILED;
-  return row[index].replace('{n}', String(skipped));
+  return row[index].replace('{n}', String(count ?? skipped));
 }

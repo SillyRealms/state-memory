@@ -1,7 +1,8 @@
 import React, {useEffect, useLayoutEffect, useRef, useState} from 'react';
 import {useSRAgentAPI, useSRCommand, useSRLocale, useSRRunAPI, useSRSession,
-  useSRSessionEvents, useSRStateAPI, useSRWorld} from '@sillyrealms/sdk';
+  useSRSessionEvents, useSRStateAPI, useSRUI, useSRWorld} from '@sillyrealms/sdk';
 import startSession from './session.js';
+import usePanel from './usePanel';
 import feedback from './feedback.js';
 
 type Notice = {code: string, skipped?: number};
@@ -13,15 +14,34 @@ export default function Commands() {
   const events = useSRSessionEvents(), locale = useSRLocale();
   const controller = useRef<ReturnType<typeof startSession> | null>(null);
   const [notice, notify] = useState<Notice | null>(null);
+  const ui = useSRUI(), panel = usePanel();
+  // UI state setters and selection may change without restarting the controller.
+  const view = useRef(panel);
+  useLayoutEffect(() => { view.current = panel; });
 
   useLayoutEffect(() => {
-    const session = startSession({sessionId, world, runs, state, events, agent, notify});
+    let unavailable = false;
+    const session = startSession({
+      sessionId, world, runs, state, events, agent,
+      onTask(task: ReturnType<typeof usePanel>['task']) {
+        if (task?.status === 'loading') {
+          notify(null);
+          unavailable = ui.reveal('world-state') !== 'accepted';
+        }
+        view.current.setTask(task);
+      },
+      notify(result: Notice) {
+        if (unavailable || !view.current.active || result.code === 'BUSY' || result.code === 'OPENING_FAILED') {
+          notify(result);
+        }
+      }
+    });
     controller.current = session;
     return () => {
       controller.current = null;
       session.close();
     };
-  }, [sessionId, world, runs, state, events, agent]);
+  }, [sessionId, world, runs, state, events, agent, ui]);
 
   useSRCommand({
     id: 'update-world-state',
