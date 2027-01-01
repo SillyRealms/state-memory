@@ -48,7 +48,7 @@ node --test tests/*.test.mjs
 
 使用已安装的 SR CLI 执行 `sr plugin validate .` 和 `sr plugin build .`，验证声明、组件依赖和 QuickJS 入口。测试步骤见[宿主验收](tests/acceptance.md)。
 
-发行时同步清单和 package.json 版本。对通过验证的提交打 `v<版本>` 标签并创建 GitHub 正式 Release。SR 按标签指向的提交获取归档，仓库根目录必须保留可直接加载的入口。离线 ZIP 可用 `git archive --format=zip -o dist/state-memory.zip HEAD` 生成，请预先创建输出目录。
+发行时同步清单和 package.json 版本。对通过验证的提交打 `v<版本>` 标签。把 `dist/sillyrealms--state-memory-<版本>.zip` 原样上传至 GitHub Release 草稿，核对大小和 SHA256 后发布正式版。SR 在线安装读取这一附件，也可下载同一 ZIP 离线安装。
 
 ## 许可
 
