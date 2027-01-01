@@ -1,0 +1,4 @@
+{
+  "name": "State & Memory",
+  "description": "Update world state after each main story turn. Use /update-world-state with an optional correction to recalculate the latest turn. Updates make an additional model call."
+}
