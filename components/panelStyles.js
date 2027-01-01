@@ -1,138 +1,113 @@
-// The status and changed values come first. The only main action expands the
-// full list. Use the story palette, reading gutter and 8/12/16px spacing.
+// Use the same reading palette, glass and spacing as Action Suggestions.
+// Keep the result visible while the player scrolls the single list of fields.
 export default `
 .sr-state-memory {
-  --sm-gutter: clamp(16px, 4%, 32px);
-  --sm-ink: var(--sr-story-text, var(--reading-text, var(--text)));
-  --sm-muted: var(--sr-story-muted, var(--reading-muted, var(--text-muted)));
-  --sm-accent: var(--sr-story-accent, var(--accent));
-  --sm-line: color-mix(in srgb, var(--sm-ink) 11%, transparent);
-  container-type: inline-size;
-  width: min(680px, calc(100% - 2 * var(--sm-gutter)));
-  margin: 16px auto;
-  color: var(--sm-ink);
+  --gutter: clamp(16px, 4%, 32px);
+  --ink: var(--reading-text, var(--text));
+  --muted: var(--reading-muted, var(--text-muted));
+  --paper: var(--reading-surface, var(--surface));
+  --tint: var(--accent, var(--ink));
+  --edge: color-mix(in srgb, var(--ink) 10%, transparent);
+  --inset: 12px;
+  width: min(680px, calc(100% - var(--gutter) - var(--gutter)));
+  margin: 24px auto 16px;
+  color: var(--ink);
   font: 400 14px/1.5 var(--font-ui, system-ui, sans-serif);
   font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
 }
 .sr-state-memory .sm-card {
-  background: var(--sr-story-surface, var(--reading-surface, var(--surface)));
-  border: 1px solid var(--sm-line);
-  border-radius: 16px;
-  padding: 0 16px;
-  max-height: min(220px, 35dvh);
-  display: flex;
-  flex-direction: column;
-  overflow: auto;
-  overscroll-behavior: contain;
-  scrollbar-width: thin;
+  padding: 8px;
+  border: 1px solid var(--edge);
+  border-radius: 20px;
+  background: var(--paper);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 12%), 0 4px 16px rgb(0 0 0 / 6%);
 }
-.sr-state-memory :is(.sm-header,.sm-status,.sm-label,.sm-data,button,summary) {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  min-width: 0;
+@supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
+  .sr-state-memory .sm-card {
+    background:
+      radial-gradient(ellipse 75% 60% at 0 0, color-mix(in srgb, var(--tint) 10%, transparent), transparent),
+      linear-gradient(150deg, rgb(255 255 255 / 5%), transparent 55%),
+      color-mix(in srgb, var(--paper) 70%, transparent);
+    -webkit-backdrop-filter: blur(24px) saturate(150%);
+    backdrop-filter: blur(24px) saturate(150%);
+  }
 }
-.sr-state-memory :is(.sm-header,.sm-status) { min-height: 48px; }
-.sr-state-memory .sm-header { justify-content: space-between; flex-shrink: 0; }
-.sr-state-memory .sm-status { padding: 8px 0; box-sizing: border-box; }
-.sr-state-memory .sm-label { flex-wrap: wrap; row-gap: 0; overflow-wrap: anywhere; }
-.sr-state-memory :is(.sm-label span,.sm-before,.sm-key,small) {
-  color: var(--sm-muted);
-  font-size: 13px;
-  font-weight: 400;
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more), (forced-colors: active) {
+  .sr-state-memory .sm-card {
+    background: var(--paper); -webkit-backdrop-filter: none; backdrop-filter: none;
+  }
 }
-.sr-state-memory :is(strong,b) { font-weight: 600; }
-.sr-state-memory svg {
-  width: 16px;
-  height: 16px;
-  flex: none;
-  stroke: currentColor;
-  stroke-width: 1.7;
-  stroke-linejoin: round;
-  stroke-linecap: round;
-  fill: none;
+.sr-state-memory .sm-status {
+  display: flex; align-items: center; justify-content: center; gap: 12px;
+  min-height: 72px; padding-inline: var(--inset); color: var(--muted);
 }
-.sr-state-memory .sm-status > svg {
-  width: 20px;
-  height: 20px;
-  border-radius: 50%;
-  color: var(--sm-accent);
-  background: color-mix(in srgb, currentColor 10%, transparent);
-}
-.sr-state-memory .sm-status[data-warning=true] > svg { color: var(--sr-story-danger, var(--danger, var(--sm-ink))); }
 .sr-state-memory .sm-spinner {
-  width: 17px;
-  height: 17px;
-  box-sizing: border-box;
-  flex: none;
-  border: 2px solid color-mix(in srgb, var(--sm-accent) 20%, transparent);
-  border-top-color: var(--sm-accent);
-  border-right-color: var(--sm-accent);
-  border-radius: 50%;
-  animation: sr-state-memory-spin .85s linear infinite;
+  width: 14px; height: 14px; flex: none;
+  border: 2px solid var(--edge); border-inline-start-color: var(--tint); border-radius: 50%;
 }
-@keyframes sr-state-memory-spin { to { transform: rotate(360deg); } }
-@media (prefers-reduced-motion: reduce) {
-  .sr-state-memory .sm-spinner { animation: none; }
+@media (prefers-reduced-motion: no-preference) {
+  .sr-state-memory .sm-spinner { animation: sr-state-memory-spin 900ms linear infinite; }
 }
-.sr-state-memory button {
-  gap: 3px;
-  min-height: 44px;
-  padding: 0;
-  flex: none;
-  background: none;
-  border: none;
-  font: 500 13px/1.5 var(--font-ui, system-ui, sans-serif);
-  color: var(--sm-accent);
-  white-space: nowrap;
+@keyframes sr-state-memory-spin { to { transform: rotate(1turn); } }
+.sr-state-memory :is(.sm-header, .sm-heading, h2, h3, .sm-count) {
+  display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 8px; min-width: 0;
 }
-.sr-state-memory :is(button,summary) { cursor: pointer; border-radius: 4px; }
-.sr-state-memory :is(button,summary):focus-visible {
-  outline: 2px solid var(--sr-story-focus, var(--sm-accent));
-  outline-offset: -2px;
+.sr-state-memory :is(.sm-header, .sm-heading) { justify-content: space-between; }
+.sr-state-memory .sm-header {
+  margin-inline: var(--inset); min-height: 40px; align-items: center;
+  padding-block: 4px; box-sizing: border-box; border-bottom: 1px solid var(--edge);
 }
-.sr-state-memory button[aria-expanded=true] svg { transform: rotate(180deg); }
-.sr-state-memory .sm-grid {
-  display: grid;
-  grid-template-columns: repeat(2,minmax(0,1fr));
-  gap: 0 24px;
-  overflow-y: auto;
-  scrollbar-width: thin;
-  overscroll-behavior: contain;
-  padding-bottom: 4px;
+.sr-state-memory :is(h2, h3) { font: inherit; font-weight: 600; margin: 0; color: var(--ink); }
+.sr-state-memory h2 { align-items: center; }
+.sr-state-memory h2 svg { color: var(--tint); flex: none; }
+.sr-state-memory .sm-header span { font-size: 13px; color: var(--muted); }
+.sr-state-memory [role=alert] { color: var(--danger); margin: 8px var(--inset); }
+.sr-state-memory .sm-list {
+  max-height: min(380px, 44dvh); overflow-y: auto; scrollbar-width: thin;
+  padding: 0 var(--inset); margin: 0; list-style: none;
+  mask-image: linear-gradient(black calc(100% - 12px), transparent);
 }
-.sr-state-memory .sm-field { min-width: 0; border-top: 1px solid var(--sm-line); }
-.sr-state-memory summary { min-height: 42px; list-style: none; gap: 4px; }
-.sr-state-memory summary::-webkit-details-marker { display: none; }
-.sr-state-memory summary svg { color: var(--sm-muted); width: 14px; }
-.sr-state-memory summary:hover :is(.sm-key,svg) { color: var(--sm-accent); }
-.sr-state-memory .sm-field[open] { grid-column: 1/-1; }
-.sr-state-memory .sm-field[open] svg { transform: rotate(90deg); }
-.sr-state-memory .sm-key { margin-right: auto; min-width: 30%; }
-.sr-state-memory .sm-data { gap: 5px; max-width: 62%; }
-.sr-state-memory .sm-before { flex: 0 0 auto; max-width: max(42%, 4em); }
-.sr-state-memory .sm-before + span { flex: none; }
-.sr-state-memory :is(.sm-key,.sm-data b,.sm-before) {
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
+.sr-state-memory .sm-list:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; border-radius: 12px; }
+.sr-state-memory .sm-field { padding-block: 12px; }
+.sr-state-memory .sm-field + .sm-field { border-top: 1px solid var(--edge); }
+.sr-state-memory :is(h3 small, .sm-count) { color: var(--muted); font-size: 12px; font-weight: 400; }
+.sr-state-memory h3 .sm-changed { color: var(--tint); font-weight: 600; }
+.sr-state-memory .sm-field p {
+  max-inline-size: 70ch; margin: 4px 0 0; white-space: pre-wrap;
+  color: var(--muted); font: inherit; line-height: 1.6;
 }
-.sr-state-memory .sm-data[data-changed=true] b { color: var(--sm-accent); }
-.sr-state-memory .sm-data small { flex: none; }
-.sr-state-memory .sm-detail { font-size: 13px; overflow-wrap: anywhere; padding-bottom: 8px; }
-.sr-state-memory .sm-detail p { margin: 0 0 8px; color: var(--sm-muted); }
-.sr-state-memory .sm-detail pre {
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-  font: 13px/1.55 ui-monospace, monospace;
-  margin: 2px 0 8px;
-  padding: 8px 12px;
-  background: color-mix(in srgb, var(--sm-ink) 4%, transparent);
-  border-radius: 8px;
+.sr-state-memory .sm-value {
+  display: inline-flex; gap: 4px 8px; align-items: baseline; flex-wrap: wrap;
+  white-space: pre-wrap; max-width: 100%; color: var(--tint); font-weight: 600;
 }
-@container (max-width: 525px) {
-  .sr-state-memory .sm-grid { grid-template-columns: minmax(0,1fr); }
-  .sr-state-memory .sm-card { padding: 0 12px; }
-  .sr-state-memory :is(.sm-header,.sm-label,.sm-status) { column-gap: 6px; }
+.sr-state-memory .sm-value > span { min-width: 0; }
+.sr-state-memory .sm-before { color: var(--muted); font-weight: 400; }
+.sr-state-memory .sm-field > .sm-value { margin-top: 8px; font-weight: 400; }
+.sr-state-memory .sm-table {
+  table-layout: fixed; border-spacing: 0; width: 100%; margin-top: 8px; font: inherit;
+}
+.sr-state-memory .sm-table :is(th, td) {
+  padding: 4px 8px; vertical-align: top; text-align: start; overflow-wrap: anywhere;
+}
+.sr-state-memory .sm-table th {
+  background: color-mix(in srgb, var(--ink) 5%, transparent); color: var(--muted); font-size: 12px; font-weight: 500;
+}
+.sr-state-memory .sm-table th:first-child { border-radius: 8px 0 0 8px; }
+.sr-state-memory .sm-table th:last-child { border-radius: 0 8px 8px 0; }
+.sr-state-memory .sm-table td .sm-value:not([data-changed]) { color: var(--ink); font-weight: 400; }
+.sr-state-memory .sm-children {
+  margin: 8px 0 0; padding-inline-start: 12px; border-inline-start: 1px solid var(--edge);
+}
+.sr-state-memory .sm-children > div { display: flex; flex-wrap: wrap; gap: 0 12px; justify-content: space-between; }
+.sr-state-memory .sm-children > div + div { margin-top: 8px; }
+.sr-state-memory .sm-children dd { min-width: 0; max-width: 100%; margin: 0; }
+.sr-state-memory .sm-children [data-branch] > dd { width: 100%; }
+.sr-state-memory .sm-json { white-space: pre-wrap; font: 13px/1.5 ui-monospace, monospace; margin: 4px 0; }
+@media (max-width: 600px) {
+  .sr-state-memory { --gutter: 14px; --inset: 8px; }
+  .sr-state-memory .sm-header { min-height: 44px; }
+  .sr-state-memory .sm-table :is(th, td) { padding-inline: 4px; }
+  .sr-state-memory .sm-value { column-gap: 4px; }
 }
 `;

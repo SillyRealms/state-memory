@@ -1,6 +1,6 @@
 import React, {useEffect, useLayoutEffect, useState} from 'react';
 import {useSRLocale, useSRRunAPI, useSRSessionEvents, useSRStateAPI, useSRWorld,
-  type StoryAfterProps, type RunSnapshot, type WorldView} from '@sillyrealms/sdk';
+  type StoryAfterProps, type WorldView} from '@sillyrealms/sdk';
 import usePanel from './usePanel';
 import changes from './changes.js';
 import resolveValues from './baseline.js';
@@ -11,47 +11,38 @@ import styles from './panelStyles.js';
 type Task = ReturnType<typeof usePanel>['task'];
 type Text = (code: string, count?: number) => string;
 type Snapshot = {
-  current: RunSnapshot, summary: ReturnType<typeof changes.summarize>, compared: boolean, earlier: boolean
+  summary: ReturnType<typeof changes.summarize>, compared: boolean, earlier: boolean
 };
 
-function Status({children, busy = false, warning = false}: {
-  children: React.ReactNode, busy?: boolean, warning?: boolean
-}) {
-  return <div className="sm-status" role="status" data-warning={warning}>
-    {busy ? <span aria-hidden="true" className="sm-spinner"/> :
-      <svg aria-hidden="true" viewBox="0 0 20 20">
-        {warning ? <path d="M10 5v6m0 3v.3"/> : <path d="m5 10 3 3 7-7"/>}
-      </svg>}
+function Status({children, busy = false}: {children: React.ReactNode, busy?: boolean}) {
+  return <div className="sm-status" role="status" aria-busy={busy}>
+    {busy && <span aria-hidden="true" className="sm-spinner"/>}
     {children}
   </div>;
 }
 
 function SavedState({snapshot, task, text}: {snapshot: Snapshot, task: Task, text: Text}) {
-  const {summary: {count, preview, rows}, compared, earlier} = snapshot;
-  const [expanded, expand] = useState(false);
+  const {summary: {count, rows}, compared, earlier} = snapshot;
   const error = task?.status === 'error';
   const partial = task?.status === 'partial';
-  const heading = earlier ? text('EARLIER') : !compared ? text('SAVED') : count ? text('DONE') : text('SAME');
-  const toggle = <button type="button" aria-expanded={expanded} onClick={() => expand(!expanded)}>
-    {expanded ? text('LESS') : text('ALL', rows.length)}
-    <svg aria-hidden="true" viewBox="0 0 16 16"><path d="m4 6 4 4 4-4"/></svg>
-  </button>;
-  const visible = expanded ? rows : preview;
+  const message = error ? text('PREVIOUS') : earlier ? text('EARLIER') :
+    !compared ? text('SAVED') : count ? text('COUNT', count) : text('SAME');
   return <>
     <div className="sm-header">
-      <Status warning={error || partial || earlier}>
-        <div className="sm-label">
-          <strong>{error ? text(task.code ?? 'READ_FAILED') : heading}</strong>
-          {error ? <span>{text('PREVIOUS')}</span> :
-            count > 0 && <span>{text('COUNT', count)}</span>}
-          {partial && <span>{text('SKIPPED', task.skipped)}</span>}
-        </div>
-      </Status>
-      {toggle}
+      <h2>
+        <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none"
+          stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+          <path d="M2 7 12 2l10 5-10 5L2 7Zm0 5 10 5 10-5M2 17l10 5 10-5"/>
+        </svg>
+        {text('TITLE')}
+      </h2>
+      <span role="status">{message}</span>
     </div>
-    {visible.length > 0 && <div className="sm-grid">
-      {visible.map(row => <StateValue key={row.id} row={row} text={text}/>)}
-    </div>}
+    {error && <p role="alert">{text(task.code ?? 'READ_FAILED')}</p>}
+    {partial && <p role="alert">{text('SKIPPED', task.skipped)}</p>}
+    <ul className="sm-list" tabIndex={0} aria-label={text('TITLE')}>
+      {rows.map(row => <StateValue key={row.id} row={row} text={text}/>)}
+    </ul>
   </>;
 }
 
@@ -79,7 +70,7 @@ function Reader({runId, task, text, world}: {
           if (page.hasMore && page.items[0]?.id === runId) previous = resolveValues(null, world);
         }
       }
-      return {current, compared: previous !== null, earlier: current.runId !== runId,
+      return {compared: previous !== null, earlier: current.runId !== runId,
         summary: changes.summarize(world.state!.run!, current.values, previous)};
     }
     async function refresh() {
@@ -103,8 +94,8 @@ function Reader({runId, task, text, world}: {
     return () => { revision++; controller.abort(); clearTimeout(pending); off(); };
   }, [runId, state, runs, world, events]);
   if (result === null) return <Status busy>{text('READING')}</Status>;
-  if (typeof result === 'string') return <Status warning>{text(task?.code && task.status === 'error' ? task.code : result)}</Status>;
-  return <SavedState key={result.current.runId + '-' + result.current.version} snapshot={result} task={task} text={text}/>;
+  if (typeof result === 'string') return <Status>{text(task?.code && task.status === 'error' ? task.code : result)}</Status>;
+  return <SavedState snapshot={result} task={task} text={text}/>;
 }
 
 export default function WorldState({active, runId}: StoryAfterProps) {
@@ -124,7 +115,7 @@ export default function WorldState({active, runId}: StoryAfterProps) {
     <style>{styles}</style>
     <div className="sm-card">
       {busy ? <Status busy>{text(current.trigger === 'auto' ? 'AUTO' : 'MANUAL')}</Status> :
-        !world?.state?.run?.length ? <Status warning>{text('NO_FIELDS')}</Status> :
+        !world?.state?.run?.length ? <Status>{text('NO_FIELDS')}</Status> :
           <Reader key={runId} runId={runId} world={world} text={text} task={current}/>}
     </div>
   </section>;
