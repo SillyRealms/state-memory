@@ -71,11 +71,46 @@ export default `
 .sr-state-memory .sm-list:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; border-radius: 12px; }
 .sr-state-memory .sm-field { padding-block: 12px; }
 .sr-state-memory .sm-field + .sm-field { border-top: 1px solid var(--edge); }
+.sr-state-memory .sm-heading[data-json] { position: relative; align-items: center; }
+.sr-state-memory .sm-toggle {
+  display: inline-flex; align-items: center; gap: 6px; min-width: 0;
+  padding: 0; color: inherit; white-space: normal; overflow-wrap: anywhere;
+}
+.sr-state-memory .sm-toggle svg { flex: none; color: var(--muted); }
+.sr-state-memory .sm-toggle[aria-expanded=true] svg { transform: rotate(90deg); color: var(--tint); }
+/* Extend the tap target across the row, leaving the info button independent. */
+.sr-state-memory .sm-toggle::after { content: ''; position: absolute; inset: -12px 0; border-radius: 8px; }
+.sr-state-memory .sm-toggle:focus-visible { outline: none; }
+.sr-state-memory .sm-toggle:focus-visible::after { outline: 2px solid var(--tint); outline-offset: -2px; }
+.sr-state-memory .sm-heading[data-json] .sm-info { position: relative; }
 .sr-state-memory :is(h3 small, .sm-count) { color: var(--muted); font-size: 12px; font-weight: 400; }
 .sr-state-memory h3 .sm-changed { color: var(--tint); font-weight: 600; }
-.sr-state-memory .sm-field p {
-  max-inline-size: 70ch; margin: 4px 0 0; white-space: pre-wrap;
-  color: var(--muted); font: inherit; line-height: 1.6;
+.sr-state-memory .sm-type { display: inline-flex; align-items: center; gap: 2px; white-space: nowrap; }
+.sr-state-memory .sm-info {
+  display: inline-grid; place-items: center; width: 28px; height: 28px; margin: -5px -5px -5px 0;
+  padding: 0; border: 0; border-radius: 50%; background: transparent; color: inherit; cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.sr-state-memory .sm-info:is(:hover, :focus-visible),
+.sr-state-memory .sm-info:has(+ :popover-open) {
+  color: var(--tint); background: color-mix(in srgb, var(--tint) 9%, transparent);
+}
+.sr-state-memory .sm-info:focus-visible { outline: 2px solid var(--tint); outline-offset: -2px; }
+.sr-state-memory .sm-description {
+  position: fixed; box-sizing: border-box; width: max-content; max-width: min(320px, 100vw - 16px);
+  max-height: min(240px, 45dvh); overflow: auto; overscroll-behavior: contain;
+  padding: 8px 12px; border: 1px solid var(--edge); border-radius: 10px;
+  color: var(--ink); background: var(--surface-raised, var(--paper));
+  box-shadow: var(--shadow-popover, 0 4px 16px rgb(0 0 0 / 12%));
+  font: 400 13px/1.6 var(--font-ui, system-ui, sans-serif); text-align: start;
+  white-space: pre-wrap; overflow-wrap: anywhere;
+}
+@supports (bottom: anchor(top)) {
+  .sr-state-memory .sm-description {
+    position-anchor: auto; inset: auto; margin: 0; bottom: calc(anchor(top) + 4px);
+    left: clamp(8px, anchor(left) - 8px, 100vw - 328px);
+    position-try-fallbacks: flip-block; position-visibility: anchors-visible;
+  }
 }
 .sr-state-memory .sm-value {
   display: inline-flex; gap: 4px 8px; align-items: baseline; flex-wrap: wrap;
@@ -83,7 +118,7 @@ export default `
 }
 .sr-state-memory .sm-value > span { min-width: 0; }
 .sr-state-memory .sm-before { color: var(--muted); font-weight: 400; }
-.sr-state-memory .sm-field > .sm-value { margin-top: 8px; font-weight: 400; }
+.sr-state-memory :is(.sm-field, .sm-field > [id]) > .sm-value { margin-top: 8px; font-weight: 400; }
 .sr-state-memory .sm-table {
   table-layout: fixed; border-spacing: 0; width: 100%; margin-top: 8px; font: inherit;
 }

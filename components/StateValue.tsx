@@ -1,5 +1,5 @@
-import React from 'react';
-import type {Json} from '@sillyrealms/sdk';
+import React, {useId, useState} from 'react';
+import {SR, type Json} from '@sillyrealms/sdk';
 import changes from './changes.js';
 
 type Text = (code: string, count?: number) => string;
@@ -45,7 +45,7 @@ function Contents({value, before, depth = 0}: Values & {depth?: number}): React.
   }
 
   // Keep all data readable even when a deeply nested branch would exhaust
-  // the width of a phone. No second scroll area or disclosure controls.
+  // the width of a phone. Only the root field needs a disclosure control.
   if (depth >= 4) return <pre className="sm-json">{JSON.stringify(value, null, 2)}</pre>;
   return <dl className="sm-children">
     {Object.entries(value).map(([key, child]) =>
@@ -57,20 +57,49 @@ function Contents({value, before, depth = 0}: Values & {depth?: number}): React.
   </dl>;
 }
 
+function FieldInfo({label, description}: {label: string, description: string}) {
+  const id = useId();
+  return <>
+    <button className="sm-info" type="button" popoverTarget={id}
+      aria-label={label} aria-describedby={id}>
+      <svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none"
+        stroke="currentColor" strokeWidth="1.8" strokeLinecap="round">
+        <circle cx="12" cy="12" r="9.5"/>
+        <path d="M12 11v5m0-9v.2"/>
+      </svg>
+    </button>
+    <span className="sm-description" id={id} popover="auto" role="note">{description}</span>
+  </>;
+}
+
 export default function StateValue({row, text}: {row: Row, text: Text}) {
   const {id, type, value, before, changed, description} = row;
-  const group = collection(value);
+  const [expanded, setExpanded] = useState(false);
+  const contentsId = useId();
+  const json = type === 'json';
   const long = [value, before].some(v => typeof v === 'string' && (v.length > 32 || v.includes('\n')));
   return <li className="sm-field" data-changed={changed || undefined}>
-    <div className="sm-heading">
-      <h3>{id}<small>{text(type)}</small>
-        {changed && (group || collection(before)) && <small className="sm-changed">{text('CHANGED')}</small>}
+    <div className="sm-heading" data-json={json || undefined}>
+      <h3>
+        {json ? <SR.RowButton className="sm-toggle" aria-expanded={expanded} aria-controls={contentsId}
+          onClick={() => setExpanded(open => !open)}>
+          <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none"
+            stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <path d="m9 6 6 6-6 6"/>
+          </svg>
+          {id}
+        </SR.RowButton> : id}
+        <small className="sm-type">{text(type)}
+          {description?.trim() && <FieldInfo label={id + ' ' + text('DESCRIPTION')} description={description}/>}
+        </small>
+        {changed && json && <small className="sm-changed">{text('CHANGED')}</small>}
       </h3>
-      {group ? <span className="sm-count">
+      {collection(value) ? <span className="sm-count">
         {Array.isArray(value) ? text('ARRAY', value.length) : text('OBJECT', Object.keys(value).length)}
-      </span> : !long && <Value value={value} before={before}/>}
+      </span> : !json && !long && <Value value={value} before={before}/>}
     </div>
-    {description && <p>{description}</p>}
-    {(group || long) && <Contents value={value} before={before}/>}
+    {json ? <div id={contentsId} hidden={!expanded}>
+      {expanded && <Contents value={value} before={before}/>}
+    </div> : long && <Value value={value} before={before}/>}
   </li>;
 }

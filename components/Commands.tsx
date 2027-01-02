@@ -26,7 +26,7 @@ export default function Commands() {
       onTask(task: ReturnType<typeof usePanel>['task']) {
         if (task?.status === 'loading') {
           notify(null);
-          unavailable = ui.reveal('world-state') !== 'accepted';
+          unavailable = task.trigger === 'manual' && ui.reveal('world-state') !== 'accepted';
         }
         view.current.setTask(task);
       },

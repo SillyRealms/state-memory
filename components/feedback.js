@@ -16,6 +16,7 @@ const messages = {
   ARRAY: ['{n} 项', 'Items: {n}', '要素 {n} 件'],
   OBJECT: ['{n} 个属性', 'Keys: {n}', 'キー {n} 件'],
   CHANGED: ['已变化', 'Changed', '変更あり'],
+  DESCRIPTION: ['字段说明', 'field description', 'フィールドの説明'],
   PREVIOUS: ['显示最近保存的状态', 'Showing the last saved state', '最後に保存した状態を表示中'],
   OPENING_FAILED: ['无法确认开局状态，请检查世界卡和存档', 'Could not verify opening state. Check the world and save.', '開始時の状態を確認できませんでした。ワールドとセーブデータをご確認ください。'],
   UPDATED: ['世界状态已更新', 'World state updated.', 'ワールドの状態を更新しました。'],

@@ -2,7 +2,7 @@
   "specVersion": "0.4",
   "license": "Apache-2.0",
   "id": "sillyrealms/state-memory",
-  "version": "0.0.3",
+  "version": "0.0.4",
   "minHostVersion": "0.1.0",
   "name": "状态与记忆",
   "description": "自动更新世界卡轮次状态，在叙事附属区查看本轮变化和全部变量。使用 /update-world-state 重新结算最新一轮，可附加修正指令。更新会额外调用模型。",
